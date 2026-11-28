@@ -120,6 +120,20 @@ int VisionBuf::sync(int dir) {
   return HANDLE_EINTR(ioctl(ion_fd(), ION_IOC_CUSTOM, &custom_data));
 }
 
+// the producer invalidates the CPU's caches when it sends a frame the hardware wrote, so reads need nothing more
+int VisionBuf::begin_cpu_access(bool write) {
+  return 0;
+}
+
+int VisionBuf::end_cpu_access(bool write) {
+  return write ? this->sync(VISIONBUF_SYNC_TO_DEVICE) : 0;
+}
+
+int VisionBuf::begin_cpu_read(size_t start, size_t length) {
+  if (start > this->mmap_len || length > this->mmap_len - start) return -1;
+  return 0;
+}
+
 int VisionBuf::free() {
   int err = munmap(this->addr, this->mmap_len);
   if (err != 0) return err;
